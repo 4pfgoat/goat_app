@@ -87,9 +87,22 @@ class _GoatLoginScreenState extends State<GoatLoginScreen> {
         await FirebaseAuth.instance.signInWithProvider(provider);
       }
     } on FirebaseAuthException catch (e) {
-      setState(() => _error = e.message ?? e.code);
+      if (kIsWeb && (e.code == 'popup-blocked' || e.code == 'internal-error')) {
+        await FirebaseAuth.instance.signInWithRedirect(provider);
+        return;
+      }
+      setState(() => _error = '${e.code}: ${e.message ?? ""}');
     } catch (e) {
-      setState(() => _error = e.toString());
+      if (kIsWeb) {
+        try {
+          await FirebaseAuth.instance.signInWithRedirect(provider);
+          return;
+        } catch (e2) {
+          setState(() => _error = 'Ошибка входа: $e / $e2');
+        }
+      } else {
+        setState(() => _error = e.toString());
+      }
     } finally {
       if (mounted) setState(() => _loading = false);
     }
